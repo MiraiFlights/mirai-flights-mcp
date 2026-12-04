@@ -14,7 +14,7 @@ https://mcp.mirai.flights/mcp
 
 - **Live charter prices.** A search asks operators about the exact route, date and group size and returns priced options by aircraft type, cheapest first, usually within seconds, with the operator discounts shown on mirai.flights.
 - **Results you can see.** In Claude and ChatGPT, offers appear as the same cards as on mirai.flights: aircraft photos, prices and discounts, then a gallery, flight details and on-board amenities for the one you open, with a button to book it.
-- **Empty legs up to 75% below the regular charter price.** One-way repositioning flights you can filter by route, dates, group size, price and aircraft class, priced for the exact group before booking.
+- **Empty legs up to 75% below the regular charter price.** One-way repositioning flights you can filter by route, dates, group size, price and aircraft class. Legs bookable now are priced for the exact group right in the list; on-request legs carry a guide price, and the traveler asks for offers through the link.
 - **100+ aircraft models,** from light jets for short hops to heavy long-range jets.
 - **From question to booking in one conversation.** The offer the traveler picks comes with a link that opens the same flight and price on mirai.flights or in the Mirai app.
 - **Multi-leg trips.** Round trips and itineraries of up to five legs in one search.
@@ -57,22 +57,22 @@ The assistant never books or pays on the traveler's behalf.
 
 Clients that support MCP Apps, such as Claude and ChatGPT, show search results as an interactive view styled like mirai.flights:
 
-- charter offers as cards with the aircraft photo, class, seats, price and discount, with filters by aircraft class and sorting by price or flight time;
-- empty legs as cards with the route, departure window, seats and price per jet;
-- the details of an offer, with a photo gallery, flight details, on-board amenities and a **Book** button that opens the booking link.
+- charter offers as cards with the aircraft photo, class, seats, price and discount, with filters by aircraft class and sorting by price or flight time; offers from operators that answer late fill in by themselves;
+- empty legs as cards like the site's, with the route, dates, seats, price for the group and discount, **Instant** and **On request** badges, and tabs to switch between them;
+- the details of an offer, with a photo gallery, flight details, on-board amenities and a **Book** button (**Request offers** for on-request legs).
 
-The view follows the conversation language and refreshes an expired charter search on request. Other clients get the same data as text, including aircraft image URLs.
+The view follows the conversation language and works even where the client cannot call tools from it. Other clients get the data as text: the model reads the cheapest offers and the cheapest of each aircraft class, links each option's page instead of embedding pictures (most clients block external images), and the details tools attach the aircraft picture itself.
 
 ## Tools
 
 | Tool | What it does |
 |---|---|
-| `find_location` | Finds cities and airports by name or IATA/ICAO code and returns a `ref` for each. Every other tool takes places as refs. |
-| `search_charter` | Prices a charter route of 1–5 legs: local departure time, passengers, optional luggage and aircraft class. Progress is streamed while operators answer; options come back sorted by price, with aircraft image, seats and discount. |
-| `get_charter_results` | Collects more options for a search that returned `complete: false`. |
+| `find_location` | Finds cities and airports by name or IATA/ICAO code and returns a `ref` for each, best match first, with the match type. Says `not_found`, or `unsupported_airport` for a place Mirai Flights does not serve. Every other tool takes places as refs. |
+| `search_charter` | Prices a charter route of 1–5 legs: local departure time, passengers, optional luggage and aircraft class. The first offers come back within seconds, sorted by price, with aircraft image, seats, passenger limit and discount; `complete: false` with `poll_after_ms` means more are coming. |
+| `get_charter_results` | Collects the rest of a search that returned `complete: false`; until then an aircraft type may still get a cheaper offer. |
 | `get_charter_option` | Details of the charter option the traveler picked: flight legs, photos, on-board amenities and its booking link. |
-| `search_empty_legs` | Searches empty legs by route, dates, passengers, price and aircraft class. All filters are optional; listed prices are the minimum per jet. |
-| `get_empty_leg` | Details of one empty leg, the exact price for the group, and its booking link. |
+| `search_empty_legs` | Searches empty legs by route, dates, passengers, price, aircraft class and kind: `instant` (bookable now) or `on_request` (guide price, offers on request). All filters are optional; without a kind, `kind_counts` tells how many of each match. With passengers, bookable legs are priced for the group. |
+| `get_empty_leg` | Details of one empty leg: the price for the group or the guide price, whether it can be booked now, its page and the link that books it or requests offers. |
 | `list_aircraft_classes` | Aircraft classes (light, midsize, heavy and more) with example types, for filtering. |
 
 ## FAQ
@@ -81,11 +81,11 @@ The view follows the conversation language and refreshes an expired charter sear
 
 **Does the assistant book the flight?** No. It finds and prices flights and gives a link; the traveler books on mirai.flights or in the Mirai app.
 
-**How accurate are the prices?** Charter prices come from operators at the time of the search, and the fixed price is confirmed when the traveler books. An empty leg price depends on the number of passengers: the list shows the minimum per jet, and `get_empty_leg` prices it for the exact group.
+**How accurate are the prices?** Charter prices come from operators at the time of the search, and the fixed price is confirmed when the traveler books; while a search is still collecting, a cheaper offer for the same aircraft may arrive. An empty leg price depends on the number of passengers: with a group size, bookable legs are priced for that group, otherwise the list shows the minimum per jet. On-request legs show a guide price; the final one comes with the operators' offers.
 
 **Where does it work?** Worldwide: any city or airport that `find_location` returns.
 
-**Which languages and currencies?** `en`, `ru`, `de`, `es`, `it`, `fr`, and `EUR` or `USD`. Tools take `language` and `currency` per call; without `language` the server follows the client's `Accept-Language`, preferring English.
+**Which languages and currencies?** `en`, `ru`, `de`, `es`, `it`, `fr`, and `EUR` or `USD`. Tools take `language` and `currency` per call; without `language` the server follows the client's `Accept-Language`, preferring English, and follow-ups of a charter search keep its language and currency. Links to an empty leg's page open mirai.flights in the traveler's language where the site has one.
 
 ## Connection details
 

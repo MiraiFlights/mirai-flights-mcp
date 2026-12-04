@@ -13,23 +13,24 @@ You need: from, to, date, approximate departure time, and number of passengers. 
 
 For every place, call `find_location` and pass the returned `ref` to the other tools. Never invent refs.
 
-- Prefer the city ref: it searches all the city's airports and finds more aircraft. Use an airport ref only when the user names an airport.
-- When several places match (London, UK and London, Canada), pick by country and context, or ask.
+- Prefer the city ref: it searches all the city's airports and finds more aircraft. Use an airport ref only when the user names an airport. An airport marked `covers_city` is the city's only airport and stands for the whole city.
+- Results come best match first (`match`: code, exact, partial). When several places still fit (London, UK and London, Canada), pick by country and context, or ask.
+- `not_found`: try the airport's IATA or ICAO code. `unsupported_airport`: Mirai Flights does not fly there; say so and suggest another airport.
 
 ## 2. Search
 
-**Charter:** call `search_charter`. `departure` is local time at the departure airport, `YYYY-MM-DDTHH:mm`. Pass `aircraft_class_id` (from `list_aircraft_classes`) only if the user asks for a class. Operators answer for up to ~40 seconds; if `complete` is false, call `get_charter_results` with the same `task_id` before concluding.
+**Charter:** call `search_charter` once per route. `departure` is local time at the departure airport, `YYYY-MM-DDTHH:mm`. Pass `aircraft_class_id` (from `list_aircraft_classes`) only if the user asks for a class. Most offers arrive within seconds; if `complete` is false, wait `poll_after_ms` and call `get_charter_results` with the same `task_id` before quoting final prices, because a late operator can replace an offer with a cheaper one for the same aircraft. Never repeat the search just to refresh it.
 
-**Empty legs:** call `search_empty_legs`. Every filter is optional. Empty legs are one-way repositioning flights, up to 75% below the regular charter price, but they fly on the operator's route and in a departure window.
+**Empty legs:** call `search_empty_legs`. Every filter is optional; pass `pax` so bookable legs come priced for the group. Legs are `instant` (bookable now) or `on_request` (guide price; the traveler requests offers). Without `kind` the page mixes both by date and `kind_counts` tells how many of each match; pass `kind: instant` when the user wants something bookable now. Empty legs are one-way repositioning flights, up to 75% below the regular charter price, but they fly on the operator's route and in a departure window.
 
 **Cross-sell honestly:** for a one-way trip where the user is price-sensitive or flexible on dates, also check `search_empty_legs` on the same route and nearby dates, and mention a match as a cheaper alternative. Don't push empty legs on a fixed round trip.
 
 ## 3. Present
 
-- Options come sorted by price. Show three to five, not the whole list: the cheapest, a good-value step up, and the most comfortable that fits the group. For each: aircraft type, seats, flight time, price.
+- Options come sorted by price. Show three to five, not the whole list: the cheapest, a good-value step up, and the most comfortable that fits the group. For each: aircraft type, seats, flight time, price. The passenger limit is `max_pax`; `seats` is the cabin as the operator lists it.
 - Quote prices exactly as returned, with their currency. Never convert or round them. When an option has `discount_percent`, mention the discount and `price_before_discount`.
-- Empty leg prices in a search are the minimum per jet; the price for the group comes from `get_empty_leg`.
-- If your client shows the Mirai Flights view, the traveler already sees the cards with photos: summarize and recommend instead of repeating every option.
+- An empty leg's `price_type` says what its price is: `for_group` (final for the group), `from` (minimum per jet; pass `pax` for the group price) or `guide` (on request, indicative). Never present a guide price as bookable.
+- If your client shows the Mirai Flights view, the traveler already sees the cards with photos: summarize and recommend instead of repeating every option. Without the view, do not embed images (clients block them and show empty boxes); link each option's page instead.
 - Say that the charter price is fixed when the trip is booked, and that the final confirmation happens on mirai.flights.
 - Offer the next step: "Want the booking link for one of these?"
 
@@ -38,7 +39,7 @@ For every place, call `find_location` and pass the returned `ref` to the other t
 When the user picks an option:
 
 - Charter: call `get_charter_option` with `task_id`, `suggestion_id` and `company_id`.
-- Empty leg: call `get_empty_leg` with `id`, `company_id` and the passenger count, and show the exact price for the group.
+- Empty leg: call `get_empty_leg` with `id`, `company_id` and the passenger count. If `action` is `book`, show the price for the group; if it is `request_quote`, say the price is a guide and the link opens the request for offers.
 
 Show the `link` prominently, for example **[Book this flight on Mirai Flights](link)**, with the aircraft, route, date and price next to it, so the traveler can confirm at a glance. If the link is empty, point them to https://mirai.flights.
 
